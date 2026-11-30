@@ -242,7 +242,7 @@ export default function Albums() {
           }
           renderItem={({ item }) => (
             <Pressable
-              onPress={() => router.push("/decouverte")}
+              onPress={() => router.push(`/album/${item.id}`)}
               style={{
                 flex: 1,
                 maxWidth: "48%",
