@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
@@ -10,6 +11,7 @@ import {
   Text,
   View,
 } from "react-native";
+import LikeButton from "../../components/LikeButton";
 
 function formaterDuree(secondes) {
   const m = Math.floor(secondes / 60);
@@ -22,6 +24,7 @@ export default function FicheAlbum() {
   const [album, setAlbum] = useState(null);
   const [source, setSource] = useState(null);
   const [enCours, setEnCours] = useState(null);
+  const [like, setLike] = useState([]);
   const player = useAudioPlayer(source);
 
   useEffect(() => {
@@ -37,6 +40,16 @@ export default function FicheAlbum() {
     }
     charger();
   }, [id]);
+
+  useEffect(() => {
+    async function chargerLike() {
+      const texte = await AsyncStorage.getItem("like");
+      if (texte !== null) {
+        setLike(JSON.parse(texte));
+      }
+    }
+    chargerLike();
+  }, []);
 
   // lance l'extrait dès que la source change
   useEffect(() => {
@@ -78,6 +91,14 @@ export default function FicheAlbum() {
     }
   }
 
+  function aimer(idTitre) {
+    const nouveau = like.includes(idTitre)
+      ? like.filter((i) => i !== idTitre)
+      : [...like, idTitre];
+    setLike(nouveau);
+    AsyncStorage.setItem("like", JSON.stringify(nouveau));
+  }
+
   return (
     <>
       <Stack.Screen
@@ -91,7 +112,7 @@ export default function FicheAlbum() {
         style={styles.liste}
         data={album.tracks.data}
         keyExtractor={(item) => String(item.id)}
-        extraData={enCours}
+        extraData={[enCours, like]}
         ListHeaderComponent={
           <View style={styles.entete}>
             <View style={styles.ombre}>
@@ -106,6 +127,7 @@ export default function FicheAlbum() {
         }
         renderItem={({ item, index }) => {
           const actif = enCours === item.id;
+          const aime = like.includes(item.id);
           return (
             <Pressable
               onPress={() => jouer(item)}
@@ -130,6 +152,7 @@ export default function FicheAlbum() {
               <View style={[styles.bouton, actif && styles.boutonActif]}>
                 <Text style={styles.boutonTexte}>{actif ? "⏸" : "▶"}</Text>
               </View>
+              <LikeButton aime={aime} onPress={() => aimer(item.id)} />
             </Pressable>
           );
         }}
