@@ -50,7 +50,7 @@ const GENRES = [
   },
 ];
 
-// Ajoute ici d'autres albums quand tu veux (artiste = optionnel mais plus précis)
+// Ajoute ici d'autres albums
 const MA_LISTE = [
   { titre: "The Sanguinary Impetus", artiste: "Defeated Sanity" },
   { titre: "reign supreme", artiste: "dying fetus" },
@@ -64,7 +64,7 @@ const MA_LISTE = [
   { titre: "Altar Of Madness", artiste: "Morbid angel" },
   { titre: "black metal", artiste: "venom" },
   { titre: "Toxicity", artiste: "System of a Down" },
-  { titre: "Mesmerize", artiste: "System of a Down" },
+  { titre: "Mezmerize", artiste: "System of a Down" },
   { titre: "Blessed are the sick", artiste: "Morbid angel" },
   { titre: "Butchered at birth", artiste: "Cannibal corpse" },
   { titre: "Tapping the vein", artiste: "Sodom" },
