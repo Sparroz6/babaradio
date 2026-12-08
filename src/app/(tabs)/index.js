@@ -8,6 +8,7 @@ import {
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { couleurs, rayon, texte } from "../../theme";
@@ -55,6 +56,13 @@ const GENRES = [
   },
 ];
 
+// Options de tri
+const TRIS = [
+  { id: "tous", label: "Tout" },
+  { id: "az", label: "A → Z" },
+  { id: "za", label: "Z → A" },
+];
+
 // Ajoute ici d'autres albums
 const MA_LISTE = [
   { titre: "The Sanguinary Impetus", artiste: "Defeated Sanity" },
@@ -91,17 +99,17 @@ const MA_LISTE = [
   { titre: "Surgical Steel", artiste: "carcass" },
   { titre: "Symphonies of sickness", artiste: "carcass" },
   { titre: "swarm", artiste: "torture killer" },
-  { titre: "Meteora" },
+  { titre: "Meteora", artiste: "Linkin Park" },
   { titre: "frozen in time", artiste: "obituary" },
   { titre: "slowly we rot", artiste: "obituary" },
   { titre: "Xecutioner's Return", artiste: "obituary" },
   { titre: "Nightmares Made Flesh", artiste: "BloodBath" },
   { titre: "paranoid", artiste: "black sabbath" },
   { titre: "Sempiternal", artiste: "bring me the horizon" },
+  { titre: "That's the spirit", artiste: "bring me the horizon" },
   { titre: "rage against the machine", artiste: "rage against the machine" },
   { titre: "human waste", artiste: "Suffocation" },
   { titre: "Pierced from Within", artiste: "suffocation" },
-  { titre: "nevermind", artiste: "nirvana" },
   { titre: "evil empire", artiste: "rage against the machine" },
   { titre: "Hybrid Theory", artiste: "linkin park" },
   { titre: "Maximum Violence", artiste: "Six Feet Under" },
@@ -119,7 +127,7 @@ const MA_LISTE = [
   { titre: "seventh star", artiste: "black sabbath" },
 ];
 
-const PAGE = 25;
+const PAGE = 120;
 
 // Cherche chaque album de MA_LISTE sur Deezer (premier résultat)
 async function chargerListe() {
@@ -142,14 +150,46 @@ async function chargerListe() {
   return resultats.filter(Boolean); // enlève les albums introuvables
 }
 
+// Minuscules + sans accents, pour que "motley" trouve "Mötley"
+function normaliser(texte) {
+  return String(texte)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 export default function Albums() {
   const [genre, setGenre] = useState(GENRES[0].id);
   const [albums, setAlbums] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const [fini, setFini] = useState(false);
+  const [tri, setTri] = useState("tous");
+  const [recherche, setRecherche] = useState("");
 
   // Thème du genre sélectionné
   const c = GENRES.find((x) => x.id === genre).couleurs;
+
+  // 1) Recherche : on garde les albums dont le titre ou l'artiste contient le texte
+  let albumsAffiches = albums;
+  if (albums && recherche.trim() !== "") {
+    const texte = normaliser(recherche.trim());
+    albumsAffiches = albums.filter(
+      (a) =>
+        normaliser(a.title).includes(texte) ||
+        normaliser(a.artist.name).includes(texte),
+    );
+  }
+
+  // 2) Tri : on trie une copie, car sort() modifierait le tableau d'origine
+  if (albumsAffiches && tri === "az") {
+    albumsAffiches = [...albumsAffiches].sort((a, b) =>
+      a.title.localeCompare(b.title),
+    );
+  } else if (albumsAffiches && tri === "za") {
+    albumsAffiches = [...albumsAffiches].sort((a, b) =>
+      b.title.localeCompare(a.title),
+    );
+  }
 
   async function chargerPage(index) {
     setEnCours(true);
@@ -188,10 +228,11 @@ export default function Albums() {
   useEffect(() => {
     setAlbums(null);
     setFini(false);
+    setRecherche("");
     chargerPage(0);
   }, [genre]);
 
-  // En-tête : grand titre + genres en verre
+  // En-tête : grand titre + genres en verre + recherche + tri
   const entete = (
     <View style={{ paddingBottom: 20 }}>
       <Text style={[texte.grandTitre, { paddingTop: 8 }]}>Babaradio</Text>
@@ -238,18 +279,70 @@ export default function Albums() {
           );
         })}
       </ScrollView>
+
+      {/* Barre de recherche */}
+      <TextInput
+        value={recherche}
+        onChangeText={setRecherche}
+        placeholder="Rechercher un album ou un artiste..."
+        placeholderTextColor={couleurs.gris}
+        autoCorrect={false}
+        autoCapitalize="none"
+        style={{
+          marginTop: 16,
+          paddingVertical: 12,
+          paddingHorizontal: 16,
+          borderRadius: rayon.pilule,
+          borderWidth: 0.5,
+          borderColor: couleurs.filet,
+          backgroundColor: couleurs.surfaceHaute,
+          color: couleurs.texte,
+          fontSize: 15,
+        }}
+      />
+
+      {/* Filtre de tri */}
+      <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+        {TRIS.map((o) => {
+          const actif = tri === o.id;
+          return (
+            <Pressable
+              key={o.id}
+              onPress={() => setTri(o.id)}
+              style={{
+                paddingVertical: 6,
+                paddingHorizontal: 14,
+                borderRadius: rayon.pilule,
+                backgroundColor: actif ? c.accent : couleurs.surface,
+              }}
+            >
+              <Text
+                style={{
+                  color: actif ? c.texteBouton : couleurs.gris,
+                  fontWeight: "700",
+                  fontSize: 13,
+                }}
+              >
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 
   return (
     <View style={{ flex: 1, backgroundColor: c.fond }}>
       <FlatList
-        data={albums ?? []}
+        data={albumsAffiches ?? []}
+        extraData={[tri, recherche]}
         keyExtractor={(item) => String(item.id)}
         numColumns={2}
         contentInsetAdjustmentBehavior="automatic"
         columnWrapperStyle={{ gap: 16 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
+        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={entete}
         ListEmptyComponent={
           albums === null ? (
@@ -258,7 +351,13 @@ export default function Albums() {
               color={c.accent}
               style={{ marginTop: 40 }}
             />
-          ) : null
+          ) : (
+            <Text
+              style={[texte.secondaire, { textAlign: "center", marginTop: 40 }]}
+            >
+              Aucun album trouvé.
+            </Text>
+          )
         }
         onEndReached={() => {
           if (!enCours && !fini && albums) chargerPage(albums.length);
@@ -291,10 +390,7 @@ export default function Albums() {
                 borderColor: couleurs.filet,
               }}
             />
-            <Text
-              style={[texte.corps, { marginTop: 10 }]}
-              numberOfLines={1}
-            >
+            <Text style={[texte.corps, { marginTop: 10 }]} numberOfLines={1}>
               {item.title}
             </Text>
             <Text style={[texte.secondaire, { marginTop: 2 }]} numberOfLines={1}>
