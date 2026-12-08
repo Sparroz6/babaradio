@@ -6,6 +6,7 @@ import {
   Image,
   Pressable,
   Text,
+  TextInput,
   View,
 } from "react-native";
 
@@ -16,9 +17,9 @@ const GENRES = [
     nom: "Metal",
     liste: true, // affiche MA_LISTE au lieu du classement Deezer
     couleurs: {
-      fond: "#0a0a0a", // noir
+      fond: "#0a0a0a",
       carte: "#1a1a1a",
-      accent: "#d90429", // rouge
+      accent: "#d90429",
       texte: "#ffffff",
       secondaire: "#ff6b6b",
       texteBouton: "#ffffff",
@@ -28,26 +29,33 @@ const GENRES = [
     id: 173,
     nom: "Jeux Vidéo/Films",
     couleurs: {
-      fond: "#050505", // noir
+      fond: "#050505",
       carte: "#0f1f14",
-      accent: "#00e676", // vert
+      accent: "#d90429",
       texte: "#ffffff",
-      secondaire: "#7dffb3",
-      texteBouton: "#000000",
+      secondaire: "#ff8c7d",
+      texteBouton: "#f3e8e8",
     },
   },
   {
     id: 152,
     nom: "Rock",
     couleurs: {
-      fond: "#05060f", // noir
+      fond: "#05060f",
       carte: "#0f1626",
-      accent: "#1e88e5", // bleu
+      accent: "#d90429",
       texte: "#ffffff",
-      secondaire: "#7fbcf5",
+      secondaire: "#f57f7f",
       texteBouton: "#ffffff",
     },
   },
+];
+
+// Options de tri
+const TRIS = [
+  { id: "tous", label: "Tout" },
+  { id: "az", label: "A → Z" },
+  { id: "za", label: "Z → A" },
 ];
 
 // Ajoute ici d'autres albums
@@ -114,7 +122,7 @@ const MA_LISTE = [
   { titre: "seventh star", artiste: "black sabbath" },
 ];
 
-const PAGE = 120; // nombre d'albums par page
+const PAGE = 120;
 
 // Cherche chaque album de MA_LISTE sur Deezer (premier résultat)
 async function chargerListe() {
@@ -137,14 +145,46 @@ async function chargerListe() {
   return resultats.filter(Boolean); // enlève les albums introuvables
 }
 
+// Minuscules + sans accents, pour que "motley" trouve "Mötley"
+function normaliser(texte) {
+  return String(texte)
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}
+
 export default function Albums() {
   const [genre, setGenre] = useState(GENRES[0].id);
   const [albums, setAlbums] = useState(null);
   const [enCours, setEnCours] = useState(false);
   const [fini, setFini] = useState(false);
+  const [tri, setTri] = useState("tous");
+  const [recherche, setRecherche] = useState("");
 
   // Thème du genre sélectionné
   const c = GENRES.find((x) => x.id === genre).couleurs;
+
+  // 1) Recherche : on garde les albums dont le titre ou l'artiste contient le texte
+  let albumsAffiches = albums;
+  if (albums && recherche.trim() !== "") {
+    const texte = normaliser(recherche.trim());
+    albumsAffiches = albums.filter(
+      (a) =>
+        normaliser(a.title).includes(texte) ||
+        normaliser(a.artist.name).includes(texte),
+    );
+  }
+
+  // 2) Tri : on trie une copie, car sort() modifierait le tableau d'origine
+  if (albumsAffiches && tri === "az") {
+    albumsAffiches = [...albumsAffiches].sort((a, b) =>
+      a.title.localeCompare(b.title),
+    );
+  } else if (albumsAffiches && tri === "za") {
+    albumsAffiches = [...albumsAffiches].sort((a, b) =>
+      b.title.localeCompare(a.title),
+    );
+  }
 
   async function chargerPage(index) {
     setEnCours(true);
@@ -183,6 +223,7 @@ export default function Albums() {
   useEffect(() => {
     setAlbums(null);
     setFini(false);
+    setRecherche("");
     chargerPage(0);
   }, [genre]);
 
@@ -218,6 +259,64 @@ export default function Albums() {
         })}
       </View>
 
+      {/* Barre de recherche */}
+      <TextInput
+        value={recherche}
+        onChangeText={setRecherche}
+        placeholder="Rechercher un album ou un artiste..."
+        placeholderTextColor={c.secondaire}
+        autoCorrect={false}
+        autoCapitalize="none"
+        style={{
+          marginHorizontal: 16,
+          marginTop: 12,
+          paddingVertical: 10,
+          paddingHorizontal: 16,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: c.accent,
+          backgroundColor: c.carte,
+          color: c.texte,
+        }}
+      />
+
+      {/* Filtre de tri */}
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 8,
+          paddingHorizontal: 16,
+          marginTop: 12,
+        }}
+      >
+        {TRIS.map((o) => {
+          const actif = tri === o.id;
+          return (
+            <Pressable
+              key={o.id}
+              onPress={() => setTri(o.id)}
+              style={{
+                paddingVertical: 6,
+                paddingHorizontal: 14,
+                borderRadius: 999,
+                borderWidth: 1,
+                borderColor: c.accent,
+                backgroundColor: actif ? c.accent : "transparent",
+              }}
+            >
+              <Text
+                style={{
+                  color: actif ? c.texteBouton : c.accent,
+                  fontWeight: "bold",
+                }}
+              >
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       {albums === null ? (
         <ActivityIndicator
           size="large"
@@ -226,15 +325,28 @@ export default function Albums() {
         />
       ) : (
         <FlatList
-          data={albums}
+          data={albumsAffiches}
+          extraData={[tri, recherche]}
           keyExtractor={(item) => String(item.id)}
           numColumns={2}
           columnWrapperStyle={{ gap: 12 }}
           contentContainerStyle={{ padding: 16 }}
+          keyboardShouldPersistTaps="handled"
           onEndReached={() => {
             if (!enCours && !fini && albums) chargerPage(albums.length);
           }}
           onEndReachedThreshold={0.5}
+          ListEmptyComponent={
+            <Text
+              style={{
+                color: c.secondaire,
+                textAlign: "center",
+                marginTop: 40,
+              }}
+            >
+              Aucun album trouvé.
+            </Text>
+          }
           ListFooterComponent={
             enCours ? (
               <ActivityIndicator color={c.accent} style={{ margin: 16 }} />
