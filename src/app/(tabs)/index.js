@@ -1,3 +1,4 @@
+import { GlassView, isLiquidGlassAvailable } from "expo-glass-effect";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -5,9 +6,13 @@ import {
   FlatList,
   Image,
   Pressable,
+  ScrollView,
   Text,
   View,
 } from "react-native";
+import { couleurs, rayon, texte } from "../../theme";
+
+const verre = isLiquidGlassAvailable();
 
 // Chaque genre a son thème de couleurs
 const GENRES = [
@@ -16,11 +21,11 @@ const GENRES = [
     nom: "Metal",
     liste: true, // affiche MA_LISTE au lieu du classement Deezer
     couleurs: {
-      fond: "#0a0a0a", // noir
-      carte: "#1a1a1a",
-      accent: "#d90429", // rouge
-      texte: "#ffffff",
-      secondaire: "#ff6b6b",
+      fond: "#0B0B0F",
+      carte: "#17171D",
+      accent: "#FF2D55", // rose-rouge
+      texte: "#F5F5F7",
+      secondaire: "#8E8E93",
       texteBouton: "#ffffff",
     },
   },
@@ -28,11 +33,11 @@ const GENRES = [
     id: 173,
     nom: "Jeux Vidéo/Films",
     couleurs: {
-      fond: "#050505", // noir
-      carte: "#0f1f14",
-      accent: "#00e676", // vert
-      texte: "#ffffff",
-      secondaire: "#7dffb3",
+      fond: "#0B0B0F",
+      carte: "#17171D",
+      accent: "#30D158", // vert
+      texte: "#F5F5F7",
+      secondaire: "#8E8E93",
       texteBouton: "#000000",
     },
   },
@@ -40,11 +45,11 @@ const GENRES = [
     id: 152,
     nom: "Rock",
     couleurs: {
-      fond: "#05060f", // noir
-      carte: "#0f1626",
-      accent: "#1e88e5", // bleu
-      texte: "#ffffff",
-      secondaire: "#7fbcf5",
+      fond: "#0B0B0F",
+      carte: "#17171D",
+      accent: "#0A84FF", // bleu
+      texte: "#F5F5F7",
+      secondaire: "#8E8E93",
       texteBouton: "#ffffff",
     },
   },
@@ -186,91 +191,118 @@ export default function Albums() {
     chargerPage(0);
   }, [genre]);
 
-  return (
-    <View style={{ flex: 1, paddingTop: 60, backgroundColor: c.fond }}>
-      {/* Boutons pour les genres musicaux */}
-      <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 16 }}>
+  // En-tête : grand titre + genres en verre
+  const entete = (
+    <View style={{ paddingBottom: 20 }}>
+      <Text style={[texte.grandTitre, { paddingTop: 8 }]}>Babaradio</Text>
+      <Text style={[texte.secondaire, { marginTop: 2, fontSize: 15 }]}>
+        Les albums qui tapent, par genre
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ marginTop: 20, marginHorizontal: -20 }}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
+      >
         {GENRES.map((g) => {
           const actif = genre === g.id;
           return (
-            <Pressable
-              key={g.id}
-              onPress={() => setGenre(g.id)}
-              style={{
-                paddingVertical: 8,
-                paddingHorizontal: 16,
-                borderRadius: 999,
-                borderWidth: 2,
-                borderColor: g.couleurs.accent,
-                backgroundColor: actif ? g.couleurs.accent : "transparent",
-              }}
-            >
-              <Text
+            <Pressable key={g.id} onPress={() => setGenre(g.id)}>
+              <GlassView
+                isInteractive
+                glassEffectStyle="regular"
+                tintColor={actif ? g.couleurs.accent : undefined}
                 style={{
-                  color: actif ? g.couleurs.texteBouton : g.couleurs.accent,
-                  fontWeight: "bold",
+                  paddingVertical: 10,
+                  paddingHorizontal: 18,
+                  borderRadius: rayon.pilule,
+                  overflow: "hidden",
+                  backgroundColor: verre
+                    ? "transparent"
+                    : actif
+                      ? g.couleurs.accent
+                      : couleurs.surfaceHaute,
                 }}
               >
-                {g.nom}
-              </Text>
+                <Text
+                  style={{
+                    color: actif ? g.couleurs.texteBouton : couleurs.texte,
+                    fontWeight: "700",
+                    fontSize: 15,
+                  }}
+                >
+                  {g.nom}
+                </Text>
+              </GlassView>
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
+    </View>
+  );
 
-      {albums === null ? (
-        <ActivityIndicator
-          size="large"
-          color={c.accent}
-          style={{ marginTop: 40 }}
-        />
-      ) : (
-        <FlatList
-          data={albums}
-          keyExtractor={(item) => String(item.id)}
-          numColumns={2}
-          columnWrapperStyle={{ gap: 12 }}
-          contentContainerStyle={{ padding: 16 }}
-          onEndReached={() => {
-            if (!enCours && !fini && albums) chargerPage(albums.length);
-          }}
-          onEndReachedThreshold={0.5}
-          ListFooterComponent={
-            enCours ? (
-              <ActivityIndicator color={c.accent} style={{ margin: 16 }} />
-            ) : null
-          }
-          renderItem={({ item }) => (
-            <Pressable
-              onPress={() => router.push(`/album/${item.id}`)}
+  return (
+    <View style={{ flex: 1, backgroundColor: c.fond }}>
+      <FlatList
+        data={albums ?? []}
+        keyExtractor={(item) => String(item.id)}
+        numColumns={2}
+        contentInsetAdjustmentBehavior="automatic"
+        columnWrapperStyle={{ gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
+        ListHeaderComponent={entete}
+        ListEmptyComponent={
+          albums === null ? (
+            <ActivityIndicator
+              size="large"
+              color={c.accent}
+              style={{ marginTop: 40 }}
+            />
+          ) : null
+        }
+        onEndReached={() => {
+          if (!enCours && !fini && albums) chargerPage(albums.length);
+        }}
+        onEndReachedThreshold={0.5}
+        ListFooterComponent={
+          enCours && albums !== null ? (
+            <ActivityIndicator color={c.accent} style={{ margin: 16 }} />
+          ) : null
+        }
+        renderItem={({ item }) => (
+          <Pressable
+            onPress={() => router.push(`/album/${item.id}`)}
+            style={({ pressed }) => ({
+              flex: 1,
+              maxWidth: "48%",
+              marginBottom: 24,
+              transform: [{ scale: pressed ? 0.96 : 1 }],
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <Image
+              source={{ uri: item.cover_big }}
               style={{
-                flex: 1,
-                maxWidth: "48%",
+                width: "100%",
+                aspectRatio: 1,
+                borderRadius: rayon.pochette,
                 backgroundColor: c.carte,
-                borderRadius: 16,
-                borderWidth: 1,
-                borderColor: c.accent,
-                padding: 12,
-                marginBottom: 12,
+                borderWidth: 0.5,
+                borderColor: couleurs.filet,
               }}
+            />
+            <Text
+              style={[texte.corps, { marginTop: 10 }]}
+              numberOfLines={1}
             >
-              <Image
-                source={{ uri: item.cover_big }}
-                style={{ width: "100%", aspectRatio: 1, borderRadius: 8 }}
-              />
-              <Text
-                style={{ fontWeight: "bold", marginTop: 8, color: c.texte }}
-                numberOfLines={1}
-              >
-                {item.title}
-              </Text>
-              <Text style={{ color: c.secondaire }} numberOfLines={1}>
-                {item.artist.name}
-              </Text>
-            </Pressable>
-          )}
-        />
-      )}
+              {item.title}
+            </Text>
+            <Text style={[texte.secondaire, { marginTop: 2 }]} numberOfLines={1}>
+              {item.artist.name}
+            </Text>
+          </Pressable>
+        )}
+      />
     </View>
   );
 }

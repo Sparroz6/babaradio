@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { setAudioModeAsync, useAudioPlayer } from "expo-audio";
+import { Image as ImageFloue } from "expo-image";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
@@ -12,6 +13,7 @@ import {
   View,
 } from "react-native";
 import LikeButton from "../../components/LikeButton";
+import { couleurs, rayon } from "../../theme";
 
 function formaterDuree(secondes) {
   const m = Math.floor(secondes / 60);
@@ -45,7 +47,8 @@ export default function FicheAlbum() {
     async function chargerLike() {
       const texte = await AsyncStorage.getItem("like");
       if (texte !== null) {
-        setLike(JSON.parse(texte));
+        // on ignore les anciens likes enregistrés comme simples nombres
+        setLike(JSON.parse(texte).filter((l) => typeof l === "object"));
       }
     }
     chargerLike();
@@ -62,7 +65,7 @@ export default function FicheAlbum() {
   if (album === null) {
     return (
       <View style={styles.centre}>
-        <ActivityIndicator size="large" color="#e5484d" />
+        <ActivityIndicator size="large" color={couleurs.accent} />
       </View>
     );
   }
@@ -91,10 +94,20 @@ export default function FicheAlbum() {
     }
   }
 
-  function aimer(idTitre) {
-    const nouveau = like.includes(idTitre)
-      ? like.filter((i) => i !== idTitre)
-      : [...like, idTitre];
+  function aimer(titre) {
+    const dejaAime = like.some((l) => l.id === titre.id);
+    const nouveau = dejaAime
+      ? like.filter((l) => l.id !== titre.id)
+      : [
+          ...like,
+          {
+            id: titre.id,
+            title: titre.title,
+            artist: album.artist.name,
+            cover: album.cover_medium,
+            albumId: album.id,
+          },
+        ];
     setLike(nouveau);
     AsyncStorage.setItem("like", JSON.stringify(nouveau));
   }
@@ -103,9 +116,7 @@ export default function FicheAlbum() {
     <>
       <Stack.Screen
         options={{
-          title: album.title,
-          headerStyle: { backgroundColor: "#121212" },
-          headerTintColor: "#fff",
+          title: "",
         }}
       />
       <FlatList
@@ -113,8 +124,16 @@ export default function FicheAlbum() {
         data={album.tracks.data}
         keyExtractor={(item) => String(item.id)}
         extraData={[enCours, like]}
+        contentContainerStyle={{ paddingBottom: 60 }}
         ListHeaderComponent={
           <View style={styles.entete}>
+            <ImageFloue
+              source={{ uri: album.cover_big }}
+              blurRadius={40}
+              contentFit="cover"
+              style={styles.fondFlou}
+            />
+            <View style={styles.voile} />
             <View style={styles.ombre}>
               <Image source={{ uri: album.cover_big }} style={styles.cover} />
             </View>
@@ -127,7 +146,7 @@ export default function FicheAlbum() {
         }
         renderItem={({ item, index }) => {
           const actif = enCours === item.id;
-          const aime = like.includes(item.id);
+          const aime = like.some((l) => l.id === item.id);
           return (
             <Pressable
               onPress={() => jouer(item)}
@@ -152,7 +171,7 @@ export default function FicheAlbum() {
               <View style={[styles.bouton, actif && styles.boutonActif]}>
                 <Text style={styles.boutonTexte}>{actif ? "⏸" : "▶"}</Text>
               </View>
-              <LikeButton aime={aime} onPress={() => aimer(item.id)} />
+              <LikeButton aime={aime} onPress={() => aimer(item)} />
             </Pressable>
           );
         }}
@@ -166,59 +185,87 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#121212",
+    backgroundColor: couleurs.fond,
   },
-  message: { color: "#fff", fontSize: 18 },
-  liste: { backgroundColor: "#121212" },
+  message: { color: couleurs.texte, fontSize: 18 },
+  liste: { backgroundColor: couleurs.fond },
 
-  entete: { alignItems: "center", padding: 24, paddingBottom: 16 },
-  ombre: {
-    borderRadius: 16,
-    backgroundColor: "#121212",
-    shadowColor: "#000",
-    shadowOpacity: 0.6,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 12,
+  entete: {
+    alignItems: "center",
+    paddingTop: 120,
+    paddingHorizontal: 24,
+    paddingBottom: 28,
+    overflow: "hidden",
   },
-  cover: { width: 260, height: 260, borderRadius: 16 },
+  fondFlou: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.55,
+    transform: [{ scale: 1.4 }],
+  },
+  voile: {
+    ...StyleSheet.absoluteFillObject,
+    experimental_backgroundImage: `linear-gradient(to bottom, rgba(11,11,15,0.2), ${couleurs.fond})`,
+  },
+  ombre: {
+    borderRadius: rayon.carte,
+    backgroundColor: couleurs.surface,
+    shadowColor: "#000",
+    shadowOpacity: 0.5,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 16,
+  },
+  cover: { width: 250, height: 250, borderRadius: rayon.carte },
   titre: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: "800",
-    color: "#fff",
-    marginTop: 24,
+    letterSpacing: -0.6,
+    color: couleurs.texte,
+    marginTop: 28,
     textAlign: "center",
   },
   artiste: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "600",
-    color: "#e5484d",
+    color: couleurs.accent,
     marginTop: 6,
   },
-  infos: { color: "#999", marginTop: 6 },
+  infos: { color: couleurs.gris, marginTop: 6, fontSize: 13 },
 
   ligne: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    gap: 14,
+    marginHorizontal: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    gap: 12,
   },
-  ligneActive: { backgroundColor: "#1e1e1e" },
-  numero: { color: "#888", width: 24, textAlign: "center" },
+  ligneActive: { backgroundColor: couleurs.surface },
+  numero: {
+    color: couleurs.gris,
+    width: 22,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+  },
   texteBloc: { flex: 1 },
-  nomTitre: { color: "#fff", fontSize: 16 },
-  duree: { color: "#888", fontSize: 13, marginTop: 2 },
-  texteActif: { color: "#e5484d", fontWeight: "bold" },
+  nomTitre: { color: couleurs.texte, fontSize: 16, fontWeight: "500" },
+  duree: {
+    color: couleurs.gris,
+    fontSize: 13,
+    marginTop: 2,
+    fontVariant: ["tabular-nums"],
+  },
+  texteActif: { color: couleurs.accent, fontWeight: "700" },
 
   bouton: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#2a2a2a",
+    backgroundColor: couleurs.surfaceHaute,
     alignItems: "center",
     justifyContent: "center",
   },
-  boutonActif: { backgroundColor: "#e5484d" },
-  boutonTexte: { color: "#fff", fontSize: 14 },
+  boutonActif: { backgroundColor: couleurs.accent },
+  boutonTexte: { color: "#fff", fontSize: 13 },
 });
