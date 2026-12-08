@@ -86,17 +86,17 @@ const MA_LISTE = [
   { titre: "Surgical Steel", artiste: "carcass" },
   { titre: "Symphonies of sickness", artiste: "carcass" },
   { titre: "swarm", artiste: "torture killer" },
-  { titre: "Meteora" },
+  { titre: "Meteora", artiste: "Linkin Park" },
   { titre: "frozen in time", artiste: "obituary" },
   { titre: "slowly we rot", artiste: "obituary" },
   { titre: "Xecutioner's Return", artiste: "obituary" },
   { titre: "Nightmares Made Flesh", artiste: "BloodBath" },
   { titre: "paranoid", artiste: "black sabbath" },
   { titre: "Sempiternal", artiste: "bring me the horizon" },
+  { titre: "That's the spirit", artiste: "bring me the horizon" },
   { titre: "rage against the machine", artiste: "rage against the machine" },
   { titre: "human waste", artiste: "Suffocation" },
   { titre: "Pierced from Within", artiste: "suffocation" },
-  { titre: "nevermind", artiste: "nirvana" },
   { titre: "evil empire", artiste: "rage against the machine" },
   { titre: "Hybrid Theory", artiste: "linkin park" },
   { titre: "Maximum Violence", artiste: "Six Feet Under" },
@@ -114,7 +114,7 @@ const MA_LISTE = [
   { titre: "seventh star", artiste: "black sabbath" },
 ];
 
-const PAGE = 25;
+const PAGE = 120; // nombre d'albums par page
 
 // Cherche chaque album de MA_LISTE sur Deezer (premier résultat)
 async function chargerListe() {
