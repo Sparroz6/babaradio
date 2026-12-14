@@ -12,7 +12,16 @@ import {
   View,
 } from "react-native";
 import LikeButton from "../../components/LikeButton";
-import { couleurs, rayon, texte } from "../../theme";
+
+const COULEURS = {
+  fond: "#000000",
+  surface: "#141414",
+  surfaceHaute: "#222222",
+  texte: "#ffffff",
+  secondaire: "#a0a0a0",
+  gris: "#777777",
+  accent: "#ff2d55",
+};
 
 export default function Profil() {
   const [likes, setLikes] = useState(null);
@@ -21,12 +30,14 @@ export default function Profil() {
   const [edition, setEdition] = useState(false);
 
   async function charger() {
-    const texte = await AsyncStorage.getItem("like");
-    if (texte === null) {
+    const rawLikes = await AsyncStorage.getItem("like");
+    if (rawLikes === null) {
       setLikes([]);
     } else {
       // on ignore les anciens likes enregistrés comme simples nombres
-      setLikes(JSON.parse(texte).filter((l) => typeof l === "object"));
+      setLikes(
+        JSON.parse(rawLikes).filter((l) => typeof l === "object" && l !== null),
+      );
     }
 
     const photoSauvee = await AsyncStorage.getItem("photo");
@@ -74,8 +85,8 @@ export default function Profil() {
     return (
       <ActivityIndicator
         size="large"
-        color={couleurs.accent}
-        style={{ flex: 1, backgroundColor: couleurs.fond }}
+        color={COULEURS.accent}
+        style={{ flex: 1, backgroundColor: COULEURS.fond }}
       />
     );
   }
@@ -87,9 +98,9 @@ export default function Profil() {
           onPress={choisirPhoto}
           style={({ pressed }) => ({
             padding: 4,
-            borderRadius: rayon.pilule,
+            borderRadius: 999,
             borderWidth: 2,
-            borderColor: couleurs.accent,
+            borderColor: COULEURS.accent,
             transform: [{ scale: pressed ? 0.96 : 1 }],
           })}
         >
@@ -109,14 +120,21 @@ export default function Profil() {
               width: 34,
               height: 34,
               borderRadius: 17,
-              backgroundColor: couleurs.accent,
+              backgroundColor: COULEURS.accent,
               borderWidth: 3,
-              borderColor: couleurs.fond,
+              borderColor: COULEURS.fond,
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Text style={{ color: "#fff", fontSize: 18, fontWeight: "700", marginTop: -2 }}>
+            <Text
+              style={{
+                color: "#fff",
+                fontSize: 18,
+                fontWeight: "700",
+                marginTop: -2,
+              }}
+            >
               +
             </Text>
           </View>
@@ -130,13 +148,13 @@ export default function Profil() {
             onBlur={validerPseudo}
             autoFocus
             placeholder="Ton pseudo"
-            placeholderTextColor={couleurs.gris}
-            selectionColor={couleurs.accent}
+            placeholderTextColor={COULEURS.gris}
+            selectionColor={COULEURS.accent}
             returnKeyType="done"
             style={{
-              backgroundColor: couleurs.surfaceHaute,
-              color: couleurs.texte,
-              borderRadius: rayon.pilule,
+              backgroundColor: COULEURS.surfaceHaute,
+              color: COULEURS.texte,
+              borderRadius: 999,
               paddingVertical: 12,
               paddingHorizontal: 20,
               minWidth: 220,
@@ -151,10 +169,16 @@ export default function Profil() {
             hitSlop={10}
             style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
           >
-            <Text style={texte.titre}>
+            <Text
+              style={{
+                color: COULEURS.texte,
+                fontSize: 22,
+                fontWeight: "700",
+              }}
+            >
               {pseudo === "" ? "Choisis un pseudo" : pseudo}
             </Text>
-            <Text style={{ fontSize: 15, color: couleurs.gris }}>✎</Text>
+            <Text style={{ fontSize: 15, color: COULEURS.gris }}>✎</Text>
           </Pressable>
         )}
       </View>
@@ -168,8 +192,16 @@ export default function Profil() {
           marginBottom: 12,
         }}
       >
-        <Text style={texte.titre}>Mes likes</Text>
-        <Text style={texte.secondaire}>
+        <Text
+          style={{
+            color: COULEURS.texte,
+            fontSize: 22,
+            fontWeight: "700",
+          }}
+        >
+          Mes likes
+        </Text>
+        <Text style={{ color: COULEURS.secondaire, fontSize: 14 }}>
           {likes.length} {likes.length > 1 ? "titres" : "titre"}
         </Text>
       </View>
@@ -178,26 +210,38 @@ export default function Profil() {
 
   return (
     <FlatList
-      style={{ flex: 1, backgroundColor: couleurs.fond }}
+      style={{ flex: 1, backgroundColor: COULEURS.fond }}
       data={likes}
       keyExtractor={(item) => String(item.id)}
       contentInsetAdjustmentBehavior="automatic"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120, gap: 8 }}
+      contentContainerStyle={{
+        paddingHorizontal: 20,
+        paddingBottom: 120,
+        gap: 8,
+      }}
       ListHeaderComponent={entete}
       ListEmptyComponent={
         <View
           style={{
-            backgroundColor: couleurs.surface,
-            borderRadius: rayon.carte,
+            backgroundColor: COULEURS.surface,
+            borderRadius: 16,
             padding: 24,
             alignItems: "center",
             gap: 6,
           }}
         >
-          <Text style={{ fontSize: 28, color: couleurs.accent }}>♡</Text>
-          <Text style={texte.corps}>Aucun like pour l'instant</Text>
-          <Text style={[texte.secondaire, { textAlign: "center" }]}>
+          <Text style={{ fontSize: 28, color: COULEURS.accent }}>♡</Text>
+          <Text style={{ color: COULEURS.texte, fontSize: 16 }}>
+            Aucun like pour l'instant
+          </Text>
+          <Text
+            style={{
+              color: COULEURS.secondaire,
+              fontSize: 14,
+              textAlign: "center",
+            }}
+          >
             Ouvre un album et touche le cœur d'un titre.
           </Text>
         </View>
@@ -211,8 +255,8 @@ export default function Profil() {
             gap: 12,
             padding: 8,
             paddingRight: 12,
-            borderRadius: rayon.carte - 4,
-            backgroundColor: pressed ? couleurs.surfaceHaute : couleurs.surface,
+            borderRadius: 12,
+            backgroundColor: pressed ? COULEURS.surfaceHaute : COULEURS.surface,
           })}
         >
           <Image
@@ -220,11 +264,25 @@ export default function Profil() {
             style={{ width: 56, height: 56, borderRadius: 10 }}
           />
           <View style={{ flex: 1 }}>
-            <Text style={texte.corps} numberOfLines={1}>
-              {item.title}
+            <Text
+              style={{ color: COULEURS.texte, fontSize: 16 }}
+              numberOfLines={1}
+            >
+              {typeof item.title === "string"
+                ? item.title
+                : (item.title?.name ?? "")}
             </Text>
-            <Text style={[texte.secondaire, { marginTop: 2 }]} numberOfLines={1}>
-              {item.artist}
+            <Text
+              style={{
+                color: COULEURS.secondaire,
+                fontSize: 14,
+                marginTop: 2,
+              }}
+              numberOfLines={1}
+            >
+              {typeof item.artist === "string"
+                ? item.artist
+                : (item.artist?.name ?? "")}
             </Text>
           </View>
           <LikeButton aime={true} onPress={() => deliker(item.id)} />
